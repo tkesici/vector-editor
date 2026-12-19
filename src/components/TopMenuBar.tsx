@@ -7,12 +7,19 @@ import {
 } from 'lucide-react';
 import { useEditorStore } from '../store/editorStore';
 import { applyRasterAdjustment, exportDocumentToSvg, renderDocumentComposite } from '../utils/canvasOps';
+import {
+  exportImageUniversal,
+  isElectronEnv,
+  openImageOrProjectUniversal,
+  saveProjectUniversal,
+} from '../utils/platformBridge';
 import { ShapeKind } from '../types/editor';
 
 export const TopMenuBar: React.FC = () => {
   const s = useEditorStore();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [isMax, setIsMax] = useState(true);
+  const inElectron = isElectronEnv();
   const isMac = window.vectoreditor?.platform === 'darwin';
 
   useEffect(() => {
@@ -29,7 +36,7 @@ export const TopMenuBar: React.FC = () => {
   const activeLayer = s.layers.find((l) => l.id === s.activeLayerId) || null;
 
   const handleOpen = async () => {
-    const res = await window.vectoreditor.openImageOrProject();
+    const res = await openImageOrProjectUniversal();
     if (!res) return;
     if (res.kind === 'project') {
       await s.loadSavedProject(res.content);
@@ -48,7 +55,7 @@ export const TopMenuBar: React.FC = () => {
       height: s.height,
       layers: s.layers,
     });
-    const out = await window.vectoreditor.saveProject(payload, s.docName || 'tasarim');
+    const out = await saveProjectUniversal(payload, s.docName || 'tasarim');
     if (out) s.showToast('Proje (.ved) kaydedildi.');
   };
 
@@ -63,7 +70,7 @@ export const TopMenuBar: React.FC = () => {
 
   const handleQuickExportPng = async () => {
     const comp = renderDocumentComposite(s.width, s.height, s.layers);
-    const out = await window.vectoreditor.exportImage({
+    const out = await exportImageUniversal({
       format: 'png',
       defaultName: s.docName || 'export',
       dataUrl: comp.toDataURL('image/png'),
@@ -73,7 +80,7 @@ export const TopMenuBar: React.FC = () => {
 
   const handleQuickExportSvg = async () => {
     const svgText = exportDocumentToSvg(s.width, s.height, s.layers);
-    const out = await window.vectoreditor.exportImage({
+    const out = await exportImageUniversal({
       format: 'svg',
       defaultName: s.docName || 'export',
       svgText,
@@ -186,9 +193,9 @@ export const TopMenuBar: React.FC = () => {
 
   return (
     <div className="shrink-0 select-none">
-      {/* Window Title & Classic Menu Bar */}
+      {/* Window Title & Classic Photoshop Menu Bar */}
       <div
-        className={`h-9 bg-[#25262b] border-b border-[#34363e] flex items-center justify-between px-2.5 ${
+        className={`h-8 bg-[#323232] border-b border-[#1c1c1c] flex items-center justify-between px-2.5 ${
           isMac ? 'pl-20' : ''
         }`}
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
@@ -197,16 +204,16 @@ export const TopMenuBar: React.FC = () => {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <div className="flex items-center gap-2 pr-3 mr-1 border-r border-[#34363e]">
-            <svg className="w-5 h-5" viewBox="0 0 64 64" fill="none">
+          <div className="flex items-center gap-2 pr-3 mr-1 border-r border-[#1c1c1c]">
+            <svg className="w-4 h-4" viewBox="0 0 64 64" fill="none">
               <rect x="4" y="4" width="56" height="56" rx="12" fill="#1A1C22" />
               <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="11.25" stroke="#383C48" strokeWidth="1.5" />
               <rect x="14" y="21" width="24" height="24" rx="3" fill="#525B6E" />
               <path d="M32 13L18 43H46L32 13Z" fill="#F4F4F5" />
-              <rect x="21" y="44" width="22" height="7" rx="2" fill="#3B82F6" />
+              <rect x="21" y="44" width="22" height="7" rx="2" fill="#1473E6" />
               <rect x="31" y="16" width="2" height="14" rx="0.5" fill="#1A1C22" />
               <circle cx="32" cy="31" r="3.6" fill="#1A1C22" />
-              <circle cx="32" cy="13" r="3.2" fill="#3B82F6" />
+              <circle cx="32" cy="13" r="3.2" fill="#1473E6" />
             </svg>
             <span className="text-xs font-semibold text-[#f1f3f5]">Vector Editor</span>
           </div>
@@ -218,10 +225,10 @@ export const TopMenuBar: React.FC = () => {
                   e.stopPropagation();
                   setOpenMenu(openMenu === m.id ? null : m.id);
                 }}
-                className={`px-2 py-1 rounded text-xs transition cursor-pointer ${
+                className={`px-2 py-0.5 rounded-[2px] text-xs transition cursor-pointer ${
                   openMenu === m.id
-                    ? 'bg-[#3b82f6] text-white'
-                    : 'text-[#d1d5db] hover:bg-[#32343c] hover:text-white'
+                    ? 'bg-[#1473e6] text-white'
+                    : 'text-[#dcdcdc] hover:bg-[#3e3e3e] hover:text-white'
                 }`}
               >
                 {m.label}
@@ -229,12 +236,12 @@ export const TopMenuBar: React.FC = () => {
 
               {openMenu === m.id && (
                 <div
-                  className="absolute left-0 top-full mt-0.5 w-60 bg-[#25262b] border border-[#3c3f49] rounded-md shadow-2xl py-1 z-50"
+                  className="absolute left-0 top-full mt-0.5 w-60 bg-[#2c2c2c] border border-[#181818] rounded-[2px] shadow-2xl py-1 z-50"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {m.items.map((item, idx) =>
                     item === 'sep' ? (
-                      <div key={idx} className="my-1 border-t border-[#34363e]" />
+                      <div key={idx} className="my-1 border-t border-[#3a3a3a]" />
                     ) : (
                       <button
                         key={item.label}
@@ -242,7 +249,7 @@ export const TopMenuBar: React.FC = () => {
                           setOpenMenu(null);
                           item.action();
                         }}
-                        className="w-full px-3 py-1.5 text-left text-xs text-[#e5e7eb] hover:bg-[#3b82f6] hover:text-white flex items-center justify-between cursor-pointer"
+                        className="w-full px-3 py-1.5 text-left text-xs text-[#e5e5e5] hover:bg-[#1473e6] hover:text-white flex items-center justify-between cursor-pointer"
                       >
                         <span>{item.label}</span>
                         {item.shortcut && (
@@ -274,12 +281,23 @@ export const TopMenuBar: React.FC = () => {
 
           <button
             onClick={() => s.setExportModalOpen(true)}
-            className="px-2.5 py-1 rounded bg-[#3b82f6] hover:bg-[#4b8df8] text-white text-[11px] font-semibold cursor-pointer"
+            className="px-2.5 py-0.5 rounded-[2px] bg-[#1473e6] hover:bg-[#2281f2] text-white text-[11px] font-semibold cursor-pointer"
           >
             {s.language === 'tr' ? 'Dışa Aktar' : 'Export'}
           </button>
 
-          {!isMac && (
+          {!inElectron && (
+            <a
+              href="https://github.com/tkesici/vector-editor/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 rounded bg-[#18191d] hover:bg-[#32343c] border border-[#34363e] text-[11px] text-[#d1d5db] cursor-pointer"
+            >
+              {s.language === 'tr' ? 'Masaüstü İndir' : 'Desktop App'}
+            </a>
+          )}
+
+          {inElectron && !isMac && (
             <div className="flex items-center border-l border-[#34363e] pl-1.5 gap-0.5">
               <button
                 onClick={() => window.vectoreditor?.minimizeWindow()}
@@ -304,8 +322,11 @@ export const TopMenuBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Classic Tool Options Bar */}
-      <div className="h-9 bg-[#2b2d33] border-b border-[#383a42] px-3 flex items-center gap-4 text-xs overflow-x-auto">
+      {/* Classic Photoshop Tool Options Bar */}
+      <div className="h-8 bg-[#2e2e2e] border-b border-[#1c1c1c] px-3 flex items-center gap-4 text-xs overflow-x-auto">
+        <span className="text-[11px] font-semibold text-white uppercase tracking-wide border-r border-[#3e3e3e] pr-3 shrink-0">
+          {s.activeTool}
+        </span>
         {(s.activeTool === 'brush' || s.activeTool === 'pencil' || s.activeTool === 'eraser') && (
           <>
             <label className="flex items-center gap-2">

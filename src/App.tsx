@@ -6,6 +6,7 @@ import { RightPanels } from './components/RightPanels';
 import { Modals } from './components/Modals';
 import { useEditorStore } from './store/editorStore';
 import { getLayerCanvas } from './utils/canvasOps';
+import { openImageOrProjectUniversal, saveProjectUniversal } from './utils/platformBridge';
 
 export const App: React.FC = () => {
   const s = useEditorStore();
@@ -35,6 +36,32 @@ export const App: React.FC = () => {
         } else if (k === 'n') {
           e.preventDefault();
           st.setNewDocModalOpen(true);
+        } else if (k === 'o') {
+          e.preventDefault();
+          void (async () => {
+            const res = await openImageOrProjectUniversal();
+            if (!res) return;
+            if (res.kind === 'project') {
+              await st.loadSavedProject(res.content);
+              st.showToast('Proje açıldı.');
+            } else {
+              await st.openImageAsDocument(res.name, res.dataUrl);
+              st.showToast(`Açıldı: ${res.name}`);
+            }
+          })();
+        } else if (k === 's') {
+          e.preventDefault();
+          void (async () => {
+            const payload = JSON.stringify({
+              version: 1,
+              docName: st.docName,
+              width: st.width,
+              height: st.height,
+              layers: st.layers,
+            });
+            const out = await saveProjectUniversal(payload, st.docName || 'tasarim');
+            if (out) st.showToast('Proje (.ved) kaydedildi.');
+          })();
         } else if (k === 'j') {
           e.preventDefault();
           st.duplicateActiveLayer();
@@ -131,7 +158,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="w-screen h-screen bg-[#1e1f23] text-[#e8eaed] flex flex-col overflow-hidden"
+      className="w-screen h-screen bg-[#262626] text-[#e5e5e5] flex flex-col overflow-hidden"
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropFile}
     >
@@ -144,7 +171,7 @@ export const App: React.FC = () => {
       <Modals />
 
       {s.toast && (
-        <div className="fixed bottom-9 right-80 z-50 px-3 py-1.5 rounded bg-[#25262b] border border-[#3b82f6] text-xs text-white shadow-xl">
+        <div className="fixed bottom-9 right-80 z-50 px-3 py-1.5 rounded bg-[#2b2b2b] border border-[#1473e6] text-xs text-white shadow-xl">
           {s.toast}
         </div>
       )}

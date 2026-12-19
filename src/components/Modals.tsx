@@ -6,6 +6,7 @@ import {
   exportDocumentToSvg,
   renderDocumentComposite,
 } from '../utils/canvasOps';
+import { exportImageUniversal } from '../utils/platformBridge';
 
 export const Modals: React.FC = () => {
   const s = useEditorStore();
@@ -29,7 +30,7 @@ export const Modals: React.FC = () => {
   const handleExport = async () => {
     if (expFmt === 'svg') {
       const svgText = exportDocumentToSvg(s.width, s.height, s.layers);
-      const out = await window.vectoreditor.exportImage({
+      const out = await exportImageUniversal({
         format: 'svg',
         defaultName: s.docName || 'tasarim',
         svgText,
@@ -45,7 +46,7 @@ export const Modals: React.FC = () => {
       icoCan.width = 256;
       icoCan.height = 256;
       icoCan.getContext('2d')?.drawImage(comp, 0, 0, 256, 256);
-      const out = await window.vectoreditor.exportImage({
+      const out = await exportImageUniversal({
         format: 'ico',
         defaultName: s.docName || 'favicon',
         dataUrl: icoCan.toDataURL('image/png'),
@@ -63,7 +64,7 @@ export const Modals: React.FC = () => {
       fctx.fillStyle = '#ffffff';
       fctx.fillRect(0, 0, flat.width, flat.height);
       fctx.drawImage(comp, 0, 0);
-      const out = await window.vectoreditor.exportImage({
+      const out = await exportImageUniversal({
         format: 'jpg',
         defaultName: s.docName || 'tasarim',
         dataUrl: flat.toDataURL('image/jpeg', expQuality / 100),
@@ -74,7 +75,7 @@ export const Modals: React.FC = () => {
     }
 
     const mime = expFmt === 'webp' ? 'image/webp' : 'image/png';
-    const out = await window.vectoreditor.exportImage({
+    const out = await exportImageUniversal({
       format: expFmt,
       defaultName: s.docName || 'tasarim',
       dataUrl: comp.toDataURL(mime, expQuality / 100),
@@ -106,9 +107,9 @@ export const Modals: React.FC = () => {
   return (
     <>
       {s.newDocModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-96 bg-[#25262b] border border-[#3c3f49] rounded-lg shadow-2xl overflow-hidden text-xs">
-            <div className="px-4 py-3 bg-[#1f2024] border-b border-[#34363e] flex items-center justify-between font-semibold">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-96 bg-[#2c2c2c] border border-[#181818] rounded-[3px] shadow-2xl overflow-hidden text-xs">
+            <div className="px-4 py-2.5 bg-[#242424] border-b border-[#181818] flex items-center justify-between font-semibold">
               <span>Yeni Belge</span>
               <button onClick={() => s.setNewDocModalOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
@@ -180,10 +181,10 @@ export const Modals: React.FC = () => {
                 </select>
               </div>
             </div>
-            <div className="px-4 py-3 bg-[#1f2024] border-t border-[#34363e] flex justify-end gap-2">
+            <div className="px-4 py-2.5 bg-[#242424] border-t border-[#181818] flex justify-end gap-2">
               <button
                 onClick={() => s.setNewDocModalOpen(false)}
-                className="px-3 py-1.5 rounded bg-[#32343c] cursor-pointer"
+                className="px-3 py-1.5 rounded-[2px] bg-[#3a3a3a] hover:bg-[#464646] cursor-pointer"
               >
                 İptal
               </button>
@@ -192,7 +193,7 @@ export const Modals: React.FC = () => {
                   s.createNewDocument(newName, newW, newH, newBg);
                   s.setNewDocModalOpen(false);
                 }}
-                className="px-4 py-1.5 rounded bg-[#3b82f6] text-white font-semibold cursor-pointer"
+                className="px-4 py-1.5 rounded-[2px] bg-[#1473e6] hover:bg-[#2281f2] text-white font-semibold cursor-pointer"
               >
                 Oluştur
               </button>
@@ -202,9 +203,9 @@ export const Modals: React.FC = () => {
       )}
 
       {s.exportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-96 bg-[#25262b] border border-[#3c3f49] rounded-lg shadow-2xl overflow-hidden text-xs">
-            <div className="px-4 py-3 bg-[#1f2024] border-b border-[#34363e] flex items-center justify-between font-semibold">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-96 bg-[#2c2c2c] border border-[#181818] rounded-[3px] shadow-2xl overflow-hidden text-xs">
+            <div className="px-4 py-2.5 bg-[#242424] border-b border-[#181818] flex items-center justify-between font-semibold">
               <span>Dışa Aktar</span>
               <button onClick={() => s.setExportModalOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
@@ -246,16 +247,16 @@ export const Modals: React.FC = () => {
                 Çıktı Boyutu: {s.width} × {s.height} px
               </div>
             </div>
-            <div className="px-4 py-3 bg-[#1f2024] border-t border-[#34363e] flex justify-end gap-2">
+            <div className="px-4 py-2.5 bg-[#242424] border-t border-[#181818] flex justify-end gap-2">
               <button
                 onClick={() => s.setExportModalOpen(false)}
-                className="px-3 py-1.5 rounded bg-[#32343c] cursor-pointer"
+                className="px-3 py-1.5 rounded-[2px] bg-[#3a3a3a] hover:bg-[#464646] cursor-pointer"
               >
                 İptal
               </button>
               <button
                 onClick={handleExport}
-                className="px-4 py-1.5 rounded bg-[#3b82f6] text-white font-semibold cursor-pointer"
+                className="px-4 py-1.5 rounded-[2px] bg-[#1473e6] hover:bg-[#2281f2] text-white font-semibold cursor-pointer"
               >
                 Kaydet
               </button>
@@ -265,9 +266,9 @@ export const Modals: React.FC = () => {
       )}
 
       {s.filterModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-80 bg-[#25262b] border border-[#3c3f49] rounded-lg shadow-2xl overflow-hidden text-xs">
-            <div className="px-4 py-3 bg-[#1f2024] border-b border-[#34363e] flex items-center justify-between font-semibold">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-80 bg-[#2c2c2c] border border-[#181818] rounded-[3px] shadow-2xl overflow-hidden text-xs">
+            <div className="px-4 py-2.5 bg-[#242424] border-b border-[#181818] flex items-center justify-between font-semibold">
               <span>
                 {s.filterModal === 'brightnessContrast'
                   ? 'Parlaklık / Kontrast'
@@ -337,11 +338,11 @@ export const Modals: React.FC = () => {
                 </div>
               )}
             </div>
-            <div className="px-4 py-3 bg-[#1f2024] border-t border-[#34363e] flex justify-end gap-2">
-              <button onClick={() => s.setFilterModal(null)} className="px-3 py-1.5 rounded bg-[#32343c] cursor-pointer">
+            <div className="px-4 py-2.5 bg-[#242424] border-t border-[#181818] flex justify-end gap-2">
+              <button onClick={() => s.setFilterModal(null)} className="px-3 py-1.5 rounded-[2px] bg-[#3a3a3a] cursor-pointer">
                 İptal
               </button>
-              <button onClick={applyFilter} className="px-4 py-1.5 rounded bg-[#3b82f6] text-white font-semibold cursor-pointer">
+              <button onClick={applyFilter} className="px-4 py-1.5 rounded-[2px] bg-[#1473e6] text-white font-semibold cursor-pointer">
                 Uygula
               </button>
             </div>

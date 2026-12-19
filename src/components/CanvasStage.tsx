@@ -607,10 +607,32 @@ export const CanvasStage: React.FC = () => {
   };
 
   return (
-    <main className="flex-1 bg-[#18191d] flex flex-col min-w-0 min-h-0 overflow-hidden relative">
+    <main className="flex-1 bg-[#1b1b1b] flex flex-col min-w-0 min-h-0 overflow-hidden relative">
+      {/* Classic Photoshop Document Tab Bar */}
+      <div className="h-7 bg-[#242424] border-b border-[#161616] px-2 flex items-end justify-between text-[11px] select-none shrink-0">
+        <div className="flex items-end gap-1 h-full pt-1">
+          <div className="h-full px-3 bg-[#323232] border-t-2 border-t-[#1473e6] border-x border-[#161616] flex items-center gap-2 text-[#f0f0f0]">
+            <span className="font-medium truncate max-w-[180px]">{s.docName}</span>
+            <span className="text-[10px] font-mono text-[#9a9a9a]">
+              @ {Math.round(s.zoom * 100)}% (RGB/8)
+            </span>
+          </div>
+          <button
+            onClick={() => s.setNewDocModalOpen(true)}
+            title="Yeni Belge (Ctrl+N)"
+            className="h-6 px-2 text-[#9a9a9a] hover:text-white hover:bg-[#2c2c2c] cursor-pointer"
+          >
+            +
+          </button>
+        </div>
+        <span className="text-[10px] font-mono text-[#8a8a8a] pb-1 hidden sm:inline">
+          {s.width} × {s.height} px
+        </span>
+      </div>
+
       {/* Crop Confirmation Banner */}
       {cropRect && (
-        <div className="h-9 bg-[#25262b] border-b border-[#3b82f6] px-3 flex items-center justify-between text-xs z-20">
+        <div className="h-9 bg-[#2c2c2c] border-b border-[#1473e6] px-3 flex items-center justify-between text-xs z-20">
           <span>
             Kırpma Alanı: {cropRect.w} × {cropRect.h} px
           </span>
@@ -708,15 +730,15 @@ export const CanvasStage: React.FC = () => {
         )}
       </div>
 
-      {/* Bottom Photoshop Status Bar */}
-      <div className="h-6 px-3 bg-[#25262b] border-t border-[#34363e] flex items-center justify-between text-[11px] font-mono text-[#9ca3af] shrink-0">
+      {/* Bottom Classic Photoshop Status Bar */}
+      <div className="h-6 px-3 bg-[#222222] border-t border-[#161616] flex items-center justify-between text-[11px] font-mono text-[#9a9a9a] shrink-0">
         <div className="flex items-center gap-3">
-          <span>{Math.round(s.zoom * 100)}%</span>
+          <span className="px-1.5 bg-[#1a1a1a] border border-[#323232] text-[#e5e5e5]">{Math.round(s.zoom * 100)}%</span>
           <span>
-            {s.width} × {s.height} px
+            Belge: {s.width} × {s.height} px (8 bit)
           </span>
           {cursorDoc && (
-            <span>
+            <span className="text-[#d4d4d4]">
               X:{Math.round(cursorDoc.x)} Y:{Math.round(cursorDoc.y)}
             </span>
           )}
