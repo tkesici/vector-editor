@@ -88,7 +88,9 @@ export interface VectorEditorState {
 
   newDocModalOpen: boolean;
   exportModalOpen: boolean;
+  shortcutsModalOpen: boolean;
   filterModal: null | 'brightnessContrast' | 'hueSat' | 'blur' | 'pixelate';
+  clipboardLayer: Layer | null;
   toast: string | null;
 
   setLanguage: (lang: Language) => void;
@@ -106,6 +108,7 @@ export interface VectorEditorState {
   setSelection: (sel: SelectionRegion | null) => void;
   setNewDocModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
+  setShortcutsModalOpen: (open: boolean) => void;
   setFilterModal: (m: VectorEditorState['filterModal']) => void;
   showToast: (msg: string) => void;
 
@@ -123,11 +126,17 @@ export interface VectorEditorState {
   addShapeLayer: (layer: Layer) => void;
   addTextLayer: (layer: Layer) => void;
   duplicateActiveLayer: () => void;
+  copyActiveLayer: () => void;
+  pasteCopiedLayer: () => void;
+  rasterizeLayer: (id: string) => void;
   deleteLayer: (id: string) => void;
   moveLayerOrder: (id: string, dir: -1 | 1) => void;
+  moveLayerExtreme: (id: string, toTop: boolean) => void;
   mergeDown: (id: string) => void;
   flattenAll: () => void;
   updateLayer: (id: string, patch: Partial<Layer>, historyLabel?: string) => void;
+  fillSelectionOrLayer: (hexColor: string, label?: string) => void;
+  clearSelectionOrActiveLayer: () => void;
 
   cropCanvas: (x: number, y: number, w: number, h: number) => void;
   resizeCanvas: (newW: number, newH: number) => void;
@@ -183,7 +192,9 @@ export const useEditorStore = create<VectorEditorState>((set, get) => ({
 
   newDocModalOpen: false,
   exportModalOpen: false,
+  shortcutsModalOpen: false,
   filterModal: null,
+  clipboardLayer: null,
   toast: null,
 
   setLanguage: (language) => set({ language }),
@@ -201,6 +212,7 @@ export const useEditorStore = create<VectorEditorState>((set, get) => ({
   setSelection: (selection) => set({ selection }),
   setNewDocModalOpen: (newDocModalOpen) => set({ newDocModalOpen }),
   setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
+  setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
   setFilterModal: (filterModal) => set({ filterModal }),
   showToast: (msg) => {
     set({ toast: msg });
@@ -436,6 +448,75 @@ export const useEditorStore = create<VectorEditorState>((set, get) => ({
     get().commitHistory('Katman Çoğalt');
   },
 
+  copyActiveLayer: () => {
+    const { activeLayerId, layers, width, height } = get();
+    const src = layers.find((l) => l.id === activeLayerId);
+    if (!src) return;
+    const snapshot: Layer = JSON.parse(JSON.stringify(src));
+    if (src.kind === 'raster') {
+      snapshot.rasterDataUrl = getLayerCanvas(src.id, width, height).toDataURL('image/png');
+    }
+    set({ clipboardLayer: snapshot });
+    get().showToast(`Katman kopyalandı: ${src.name}`);
+  },
+
+  pasteCopiedLayer: () => {
+    const { clipboardLayer, layers, activeLayerId, width, height } = get();
+    if (!clipboardLayer) return;
+    const newId = uid('layer');
+    const clone: Layer = JSON.parse(JSON.stringify(clipboardLayer));
+    clone.id = newId;
+    clone.name = `${clipboardLayer.name} Yapıştır`;
+    clone.x += 16;
+    clone.y += 16;
+    const finalize = () => {
+      const idx = Math.max(0, layers.findIndex((l) => l.id === activeLayerId));
+      const next = [...layers];
+      next.splice(idx, 0, clone);
+      set({ layers: next, activeLayerId: newId });
+      get().commitHistory('Katman Yapıştır');
+    };
+    if (clone.kind === 'raster' && clone.rasterDataUrl) {
+      void setLayerCanvasFromDataUrl(newId, clone.rasterDataUrl, width, height).then(finalize);
+    } else {
+      finalize();
+    }
+  },
+
+  rasterizeLayer: (id) => {
+    const { layers, width, height } = get();
+    const idx = layers.findIndex((l) => l.id === id);
+    if (idx < 0) return;
+    const src = layers[idx];
+    if (src.kind === 'raster') return;
+    const newId = uid('layer');
+    const outCanvas = getLayerCanvas(newId, width, height);
+    const ctx = outCanvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, width, height);
+      renderSingleLayerToContext(ctx, { ...src, opacity: 1, blendMode: 'source-over', visible: true });
+    }
+    const rasterized: Layer = {
+      id: newId,
+      name: src.name,
+      kind: 'raster',
+      visible: src.visible,
+      locked: src.locked,
+      opacity: src.opacity,
+      blendMode: src.blendMode,
+      x: 0,
+      y: 0,
+      width,
+      height,
+      rotation: 0,
+      rasterDataUrl: outCanvas.toDataURL('image/png'),
+    };
+    const next = [...layers];
+    next[idx] = rasterized;
+    set({ layers: next, activeLayerId: newId });
+    get().commitHistory('Katmanı Rasterleştir');
+  },
+
   deleteLayer: (id) => {
     const { layers, activeLayerId } = get();
     if (layers.length <= 1) return;
@@ -459,6 +540,18 @@ export const useEditorStore = create<VectorEditorState>((set, get) => ({
     next.splice(target, 0, item);
     set({ layers: next });
     get().commitHistory('Katman Sırası');
+  },
+
+  moveLayerExtreme: (id, toTop) => {
+    const { layers } = get();
+    const idx = layers.findIndex((l) => l.id === id);
+    if (idx < 0) return;
+    const next = [...layers];
+    const [item] = next.splice(idx, 1);
+    if (toTop) next.unshift(item);
+    else next.push(item);
+    set({ layers: next });
+    get().commitHistory(toTop ? 'En Üste Getir' : 'En Alta Gönder');
   },
 
   mergeDown: (id) => {
@@ -533,6 +626,95 @@ export const useEditorStore = create<VectorEditorState>((set, get) => ({
       layers: s.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)),
     }));
     if (historyLabel) get().commitHistory(historyLabel);
+  },
+
+  fillSelectionOrLayer: (hexColor, label = 'Doldur') => {
+    const { activeLayerId, layers, selection } = get();
+    const active = layers.find((l) => l.id === activeLayerId);
+    if (!active || active.kind !== 'raster' || active.locked) {
+      get().showToast('Doldurma için kilitsiz bir raster katmanı seçin.');
+      return;
+    }
+    const c = getLayerCanvas(active.id, active.width, active.height);
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.save();
+    ctx.fillStyle = hexColor;
+    if (selection) {
+      if (selection.kind === 'rect') {
+        ctx.fillRect(selection.x - active.x, selection.y - active.y, selection.w, selection.h);
+      } else if (selection.kind === 'ellipse') {
+        ctx.beginPath();
+        ctx.ellipse(
+          selection.x - active.x + selection.w / 2,
+          selection.y - active.y + selection.h / 2,
+          Math.abs(selection.w / 2),
+          Math.abs(selection.h / 2),
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      } else if (selection.kind === 'poly' && selection.points.length > 2) {
+        ctx.beginPath();
+        ctx.moveTo(selection.points[0].x - active.x, selection.points[0].y - active.y);
+        for (let i = 1; i < selection.points.length; i++) {
+          ctx.lineTo(selection.points[i].x - active.x, selection.points[i].y - active.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
+    } else {
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    ctx.restore();
+    get().commitHistory(label);
+  },
+
+  clearSelectionOrActiveLayer: () => {
+    const { selection, activeLayerId, layers, activeTool } = get();
+    const layer = layers.find((l) => l.id === activeLayerId);
+    if (!layer || layer.locked) return;
+    if (selection) {
+      if (layer.kind === 'raster') {
+        const ctx = getLayerCanvas(layer.id, layer.width, layer.height).getContext('2d');
+        if (ctx) {
+          ctx.save();
+          if (selection.kind === 'rect') {
+            ctx.clearRect(selection.x - layer.x, selection.y - layer.y, selection.w, selection.h);
+          } else {
+            ctx.beginPath();
+            if (selection.kind === 'ellipse') {
+              ctx.ellipse(
+                selection.x - layer.x + selection.w / 2,
+                selection.y - layer.y + selection.h / 2,
+                Math.abs(selection.w / 2),
+                Math.abs(selection.h / 2),
+                0,
+                0,
+                Math.PI * 2
+              );
+            } else if (selection.kind === 'poly' && selection.points.length > 2) {
+              ctx.moveTo(selection.points[0].x - layer.x, selection.points[0].y - layer.y);
+              for (let i = 1; i < selection.points.length; i++) {
+                ctx.lineTo(selection.points[i].x - layer.x, selection.points[i].y - layer.y);
+              }
+              ctx.closePath();
+            }
+            ctx.clip();
+            ctx.clearRect(0, 0, layer.width, layer.height);
+          }
+          ctx.restore();
+          get().commitHistory('Seçimi Sil');
+        }
+      }
+      return;
+    }
+    if (activeTool === 'move' && layers.length > 1) {
+      get().deleteLayer(layer.id);
+    }
   },
 
   cropCanvas: (cx, cy, cw, ch) => {

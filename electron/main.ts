@@ -20,7 +20,7 @@ function createWindow() {
     ...(isMac
       ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 12 } }
       : {}),
-    backgroundColor: '#1e1f23',
+    backgroundColor: '#262626',
     show: false,
     webPreferences: {
       preload: preloadPath,

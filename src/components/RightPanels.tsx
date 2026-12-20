@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -17,7 +17,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { useEditorStore } from '../store/editorStore';
-import { BLEND_MODES, BlendMode } from '../types/editor';
+import { BLEND_MODES, BlendMode, Layer } from '../types/editor';
 import { renderDocumentComposite } from '../utils/canvasOps';
 
 const CLASSIC_SWATCHES = [
@@ -31,6 +31,13 @@ export const RightPanels: React.FC = () => {
   const s = useEditorStore();
   const [topTab, setTopTab] = useState<'color' | 'props'>('color');
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
+  const [layerMenu, setLayerMenu] = useState<{ x: number; y: number; layer: Layer } | null>(null);
+
+  useEffect(() => {
+    const close = () => setLayerMenu(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, []);
 
   const activeLayer = s.layers.find((l) => l.id === s.activeLayerId) || null;
 
@@ -333,6 +340,12 @@ export const RightPanels: React.FC = () => {
               <div
                 key={layer.id}
                 onClick={() => s.selectLayer(layer.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  s.selectLayer(layer.id);
+                  setLayerMenu({ x: e.clientX, y: e.clientY, layer });
+                }}
                 className={`flex items-center gap-2 px-2 py-1 rounded-[2px] border text-xs cursor-pointer ${
                   isActive
                     ? 'bg-[#3b3b3b] border-[#1473e6] text-white'
@@ -485,6 +498,110 @@ export const RightPanels: React.FC = () => {
           ))}
         </div>
       </div>
+      {/* Right-Click Layer Context Menu (Photoshop / Photopea standard) */}
+      {layerMenu && (
+        <div
+          className="fixed z-50 w-56 bg-[#2c2c2c] border border-[#181818] rounded-[2px] shadow-2xl py-1 text-xs text-[#e5e5e5]"
+          style={{
+            left: Math.min(window.innerWidth - 235, layerMenu.x),
+            top: Math.min(window.innerHeight - 280, layerMenu.y),
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => {
+              s.duplicateActiveLayer();
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+          >
+            <span>Katmanı Çoğalt</span>
+            <span className="font-mono text-[10px] opacity-65">Ctrl+J</span>
+          </button>
+          {layerMenu.layer.kind !== 'raster' && (
+            <button
+              onClick={() => {
+                s.rasterizeLayer(layerMenu.layer.id);
+                setLayerMenu(null);
+              }}
+              className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+            >
+              Katmanı Rasterleştir
+            </button>
+          )}
+          <button
+            onClick={() => {
+              s.mergeDown(layerMenu.layer.id);
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+          >
+            <span>Aşağı Birleştir</span>
+            <span className="font-mono text-[10px] opacity-65">Ctrl+E</span>
+          </button>
+          <div className="my-1 border-t border-[#3a3a3a]" />
+          <button
+            onClick={() => {
+              s.moveLayerOrder(layerMenu.layer.id, -1);
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+          >
+            <span>Üste Getir</span>
+            <span className="font-mono text-[10px] opacity-65">Ctrl+]</span>
+          </button>
+          <button
+            onClick={() => {
+              s.moveLayerOrder(layerMenu.layer.id, 1);
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+          >
+            <span>Alta Gönder</span>
+            <span className="font-mono text-[10px] opacity-65">Ctrl+[</span>
+          </button>
+          <div className="my-1 border-t border-[#3a3a3a]" />
+          <button
+            onClick={() => {
+              s.updateLayer(layerMenu.layer.id, { visible: !layerMenu.layer.visible });
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+          >
+            {layerMenu.layer.visible ? 'Katmanı Gizle' : 'Katmanı Göster'}
+          </button>
+          <button
+            onClick={() => {
+              s.updateLayer(layerMenu.layer.id, { locked: !layerMenu.layer.locked });
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+          >
+            {layerMenu.layer.locked ? 'Kilidi Aç' : 'Katmanı Kilitle'}
+          </button>
+          <div className="my-1 border-t border-[#3a3a3a]" />
+          <button
+            onClick={() => {
+              s.flattenAll();
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+          >
+            Tümünü Düzleştir
+          </button>
+          <button
+            disabled={s.layers.length <= 1}
+            onClick={() => {
+              s.deleteLayer(layerMenu.layer.id);
+              setLayerMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left hover:bg-[#ef4444] text-[#fca5a5] hover:text-white disabled:opacity-35 flex justify-between cursor-pointer"
+          >
+            <span>Katmanı Sil</span>
+            <span className="font-mono text-[10px] opacity-65">Del</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

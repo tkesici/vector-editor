@@ -1,6 +1,6 @@
 {
   "name": "vector-editor",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Vector Editor - Classic Layer-Based Raster & Vector Image Editor for Windows and macOS",
   "main": "dist-electron/main.cjs",
   "author": "Vector Editor",

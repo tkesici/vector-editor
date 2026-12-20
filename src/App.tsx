@@ -5,7 +5,6 @@ import { CanvasStage } from './components/CanvasStage';
 import { RightPanels } from './components/RightPanels';
 import { Modals } from './components/Modals';
 import { useEditorStore } from './store/editorStore';
-import { getLayerCanvas } from './utils/canvasOps';
 import { openImageOrProjectUniversal, saveProjectUniversal } from './utils/platformBridge';
 
 export const App: React.FC = () => {
@@ -21,6 +20,13 @@ export const App: React.FC = () => {
         return;
       }
       const st = useEditorStore.getState();
+
+      // Alt + Backspace = Fill with Foreground Color (Photoshop standard)
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'Backspace') {
+        e.preventDefault();
+        st.fillSelectionOrLayer(st.fgColor, 'Ön Planla Doldur');
+        return;
+      }
 
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
@@ -62,6 +68,12 @@ export const App: React.FC = () => {
             const out = await saveProjectUniversal(payload, st.docName || 'tasarim');
             if (out) st.showToast('Proje (.ved) kaydedildi.');
           })();
+        } else if (k === 'c') {
+          e.preventDefault();
+          st.copyActiveLayer();
+        } else if (k === 'v') {
+          e.preventDefault();
+          st.pasteCopiedLayer();
         } else if (k === 'j') {
           e.preventDefault();
           st.duplicateActiveLayer();
@@ -71,6 +83,23 @@ export const App: React.FC = () => {
         } else if (k === 'e' && st.activeLayerId) {
           e.preventDefault();
           st.mergeDown(st.activeLayerId);
+        } else if (k === ']' && st.activeLayerId) {
+          e.preventDefault();
+          if (e.shiftKey) st.moveLayerExtreme(st.activeLayerId, true);
+          else st.moveLayerOrder(st.activeLayerId, -1);
+        } else if (k === '[' && st.activeLayerId) {
+          e.preventDefault();
+          if (e.shiftKey) st.moveLayerExtreme(st.activeLayerId, false);
+          else st.moveLayerOrder(st.activeLayerId, 1);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          st.fillSelectionOrLayer(st.bgColor, 'Arka Planla Doldur');
+        } else if (k === "'" || k === '"') {
+          e.preventDefault();
+          st.toggleGrid();
+        } else if (k === '/') {
+          e.preventDefault();
+          st.setShortcutsModalOpen(!st.shortcutsModalOpen);
         } else if (k === 't') {
           e.preventDefault();
           st.setActiveTool('move');
@@ -99,17 +128,72 @@ export const App: React.FC = () => {
         return;
       }
 
+      if (e.key === 'Escape') {
+        if (st.shortcutsModalOpen) st.setShortcutsModalOpen(false);
+        else if (st.freeTransformMode) st.setFreeTransformMode(false);
+        else if (st.selection) st.setSelection(null);
+        return;
+      }
+
+      if (e.key === 'Enter' && st.freeTransformMode) {
+        e.preventDefault();
+        st.setFreeTransformMode(false);
+        return;
+      }
+
+      if (
+        (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        st.activeTool === 'move' &&
+        st.activeLayerId
+      ) {
+        const active = st.layers.find((l) => l.id === st.activeLayerId);
+        if (active && !active.locked) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+          const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+          st.updateLayer(active.id, { x: active.x + dx, y: active.y + dy }, 'Taşı');
+        }
+        return;
+      }
+
+      if (!e.shiftKey && !e.altKey && /^[0-9]$/.test(e.key) && st.activeTool === 'move' && st.activeLayerId) {
+        const active = st.layers.find((l) => l.id === st.activeLayerId);
+        if (active) {
+          const val = e.key === '0' ? 1 : Number(e.key) / 10;
+          st.updateLayer(active.id, { opacity: val }, `Opaklık %${Math.round(val * 100)}`);
+          return;
+        }
+      }
+
+      if (e.key === '?') {
+        st.setShortcutsModalOpen(true);
+        return;
+      }
+
       switch (e.key.toLowerCase()) {
         case 'v': st.setActiveTool('move'); break;
-        case 'm': st.setActiveTool('marqueeRect'); break;
+        case 'm':
+          st.setActiveTool(
+            e.shiftKey && st.activeTool === 'marqueeRect' ? 'marqueeEllipse' : 'marqueeRect'
+          );
+          break;
         case 'l': st.setActiveTool('lasso'); break;
         case 'w': st.setActiveTool('wand'); break;
         case 'c': st.setActiveTool('crop'); break;
         case 'i': st.setActiveTool('eyedropper'); break;
-        case 'b': st.setActiveTool('brush'); break;
+        case 'b':
+          st.setActiveTool(
+            e.shiftKey && st.activeTool === 'brush' ? 'pencil' : 'brush'
+          );
+          break;
         case 'p': st.setActiveTool('pencil'); break;
         case 'e': st.setActiveTool('eraser'); break;
-        case 'g': st.setActiveTool('bucket'); break;
+        case 'g':
+          st.setActiveTool(
+            e.shiftKey && st.activeTool === 'bucket' ? 'gradient' : 'bucket'
+          );
+          break;
         case 'u': st.setActiveTool('shape'); break;
         case 't': st.setActiveTool('text'); break;
         case 'h': st.setActiveTool('hand'); break;
@@ -120,21 +204,8 @@ export const App: React.FC = () => {
         case ']': st.setToolOption({ brushSize: Math.min(160, st.brushSize + 4) }); break;
         case 'delete':
         case 'backspace':
-          if (st.selection && st.activeLayerId) {
-            const layer = st.layers.find((l) => l.id === st.activeLayerId);
-            if (layer && layer.kind === 'raster' && !layer.locked) {
-              const ctx = getLayerCanvas(layer.id, layer.width, layer.height).getContext('2d');
-              if (ctx && st.selection.kind === 'rect') {
-                ctx.clearRect(
-                  st.selection.x - layer.x,
-                  st.selection.y - layer.y,
-                  st.selection.w,
-                  st.selection.h
-                );
-                st.commitHistory('Seçimi Sil');
-              }
-            }
-          }
+          e.preventDefault();
+          st.clearSelectionOrActiveLayer();
           break;
       }
     };

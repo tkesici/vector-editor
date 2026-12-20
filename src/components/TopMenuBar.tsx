@@ -111,7 +111,10 @@ export const TopMenuBar: React.FC = () => {
       label: s.language === 'tr' ? 'Düzenle' : 'Edit',
       items: [
         { label: s.language === 'tr' ? 'Geri Al' : 'Undo', shortcut: 'Ctrl+Z', action: () => void s.undo() },
-        { label: s.language === 'tr' ? 'Yinele' : 'Redo', shortcut: 'Ctrl+Y', action: () => void s.redo() },
+        { label: s.language === 'tr' ? 'Yinele' : 'Redo', shortcut: 'Ctrl+Shift+Z', action: () => void s.redo() },
+        'sep',
+        { label: s.language === 'tr' ? 'Ön Planla Doldur' : 'Fill Foreground', shortcut: 'Alt+⌫', action: () => s.fillSelectionOrLayer(s.fgColor, 'Ön Planla Doldur') },
+        { label: s.language === 'tr' ? 'Arka Planla Doldur' : 'Fill Background', shortcut: 'Ctrl+⌫', action: () => s.fillSelectionOrLayer(s.bgColor, 'Arka Planla Doldur') },
         'sep',
         {
           label: s.language === 'tr' ? 'Serbest Dönüşüm' : 'Free Transform',
@@ -152,6 +155,15 @@ export const TopMenuBar: React.FC = () => {
         { label: s.language === 'tr' ? 'Yeni Boş Katman' : 'New Layer', shortcut: 'Ctrl+Shift+N', action: () => s.addRasterLayer() },
         { label: s.language === 'tr' ? 'Katmanı Çoğalt' : 'Duplicate Layer', shortcut: 'Ctrl+J', action: () => s.duplicateActiveLayer() },
         {
+          label: s.language === 'tr' ? 'Katmanı Rasterleştir' : 'Rasterize Layer',
+          action: () => s.activeLayerId && s.rasterizeLayer(s.activeLayerId),
+        },
+        {
+          label: s.language === 'tr' ? 'Üste Getir / Alta Gönder' : 'Bring Forward',
+          shortcut: 'Ctrl+] / [',
+          action: () => s.activeLayerId && s.moveLayerOrder(s.activeLayerId, -1),
+        },
+        {
           label: s.language === 'tr' ? 'Aşağı Birleştir' : 'Merge Down',
           shortcut: 'Ctrl+E',
           action: () => s.activeLayerId && s.mergeDown(s.activeLayerId),
@@ -186,7 +198,8 @@ export const TopMenuBar: React.FC = () => {
           action: () => { s.setZoom(Math.min(0.9, 760 / Math.max(s.width, s.height))); s.setPan(0, 0); },
         },
         'sep',
-        { label: s.language === 'tr' ? 'Izgarayı Göster / Gizle' : 'Toggle Grid', action: () => s.toggleGrid() },
+        { label: s.language === 'tr' ? 'Izgarayı Göster / Gizle' : 'Toggle Grid', shortcut: "Ctrl+'", action: () => s.toggleGrid() },
+        { label: s.language === 'tr' ? 'Klavye Kısayolları...' : 'Keyboard Shortcuts...', shortcut: '?', action: () => s.setShortcutsModalOpen(true) },
       ],
     },
   ];
@@ -205,16 +218,12 @@ export const TopMenuBar: React.FC = () => {
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
           <div className="flex items-center gap-2 pr-3 mr-1 border-r border-[#1c1c1c]">
-            <svg className="w-4 h-4" viewBox="0 0 64 64" fill="none">
-              <rect x="4" y="4" width="56" height="56" rx="12" fill="#1A1C22" />
-              <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="11.25" stroke="#383C48" strokeWidth="1.5" />
-              <rect x="14" y="21" width="24" height="24" rx="3" fill="#525B6E" />
-              <path d="M32 13L18 43H46L32 13Z" fill="#F4F4F5" />
-              <rect x="21" y="44" width="22" height="7" rx="2" fill="#1473E6" />
-              <rect x="31" y="16" width="2" height="14" rx="0.5" fill="#1A1C22" />
-              <circle cx="32" cy="31" r="3.6" fill="#1A1C22" />
-              <circle cx="32" cy="13" r="3.2" fill="#1473E6" />
-            </svg>
+            <img
+              src="./favicon.png"
+              alt="Vector Editor"
+              className="w-5 h-5 object-contain shrink-0"
+              draggable={false}
+            />
             <span className="text-xs font-semibold text-[#f1f3f5]">Vector Editor</span>
           </div>
 

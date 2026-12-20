@@ -28,6 +28,17 @@ export const CanvasStage: React.FC = () => {
   } | null>(null);
   const [textInputPos, setTextInputPos] = useState<{ x: number; y: number } | null>(null);
   const [draftText, setDraftText] = useState('');
+  const [canvasMenu, setCanvasMenu] = useState<{
+    x: number;
+    y: number;
+    hitLayers: Layer[];
+  } | null>(null);
+
+  useEffect(() => {
+    const close = () => setCanvasMenu(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, []);
 
   const activeLayer = useMemo(
     () => s.layers.find((l) => l.id === s.activeLayerId) || null,
@@ -290,6 +301,7 @@ export const CanvasStage: React.FC = () => {
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    setCanvasMenu(null);
     if (e.button === 1 || spacePressed || s.activeTool === 'hand') {
       const startX = e.clientX;
       const startY = e.clientY;
@@ -600,10 +612,22 @@ export const CanvasStage: React.FC = () => {
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
+    if (e.ctrlKey || e.metaKey || e.altKey) {
       e.preventDefault();
       s.setZoom(s.zoom * (e.deltaY < 0 ? 1.12 : 0.89));
     }
+  };
+
+  const handleStageContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const pt = toDocCoords(e.clientX, e.clientY);
+    const ctx = canvasRef.current?.getContext('2d') || undefined;
+    const hitLayers = s.layers.filter((l) => {
+      if (!l.visible) return false;
+      const b = getLayerBounds(l, ctx);
+      return pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+    });
+    setCanvasMenu({ x: e.clientX, y: e.clientY, hitLayers });
   };
 
   return (
@@ -661,6 +685,7 @@ export const CanvasStage: React.FC = () => {
         ref={stageRef}
         onWheel={handleWheel}
         onMouseDown={handleMouseDown}
+        onContextMenu={handleStageContextMenu}
         onMouseMove={(e) => setCursorDoc(toDocCoords(e.clientX, e.clientY))}
         onMouseLeave={() => setCursorDoc(null)}
         className={`flex-1 overflow-hidden flex items-center justify-center relative ${
@@ -691,6 +716,265 @@ export const CanvasStage: React.FC = () => {
             className="w-full h-full block absolute inset-0 pointer-events-none"
           />
         </div>
+
+        {/* Contextual Right-Click Menu (Photoshop / Photopea Standards) */}
+        {canvasMenu && (
+          <div
+            className="fixed z-50 w-60 bg-[#2c2c2c] border border-[#181818] rounded-[2px] shadow-2xl py-1 text-xs text-[#e5e5e5]"
+            style={{
+              left: Math.min(window.innerWidth - 250, canvasMenu.x),
+              top: Math.min(window.innerHeight - 310, canvasMenu.y),
+            }}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            {s.selection ? (
+              <>
+                <button
+                  onClick={() => {
+                    s.setSelection(null);
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Seçimi Kaldır</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+D</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.fillSelectionOrLayer(s.fgColor, 'Ön Planla Doldur');
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Ön Planla Doldur</span>
+                  <span className="font-mono text-[10px] opacity-65">Alt+⌫</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.fillSelectionOrLayer(s.bgColor, 'Arka Planla Doldur');
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Arka Planla Doldur</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+⌫</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.clearSelectionOrActiveLayer();
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Seçim İçini Sil</span>
+                  <span className="font-mono text-[10px] opacity-65">Del</span>
+                </button>
+                {s.selection.kind === 'rect' && (
+                  <>
+                    <div className="my-1 border-t border-[#3a3a3a]" />
+                    <button
+                      onClick={() => {
+                        if (s.selection?.kind === 'rect') {
+                          s.cropCanvas(s.selection.x, s.selection.y, s.selection.w, s.selection.h);
+                        }
+                        setCanvasMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+                    >
+                      Seçime Kırp
+                    </button>
+                  </>
+                )}
+              </>
+            ) : s.activeTool === 'brush' || s.activeTool === 'pencil' || s.activeTool === 'eraser' ? (
+              <div className="p-2.5 space-y-2.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9a9a9a]">
+                  Fırça Ayarları
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px]">
+                    <span>Boyut</span>
+                    <span className="font-mono">{s.brushSize} px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={160}
+                    value={s.brushSize}
+                    onChange={(e) => s.setToolOption({ brushSize: Number(e.target.value) })}
+                    className="w-full"
+                  />
+                  <div className="flex gap-1 pt-0.5">
+                    {[6, 18, 40, 80].map((sz) => (
+                      <button
+                        key={sz}
+                        onClick={() => s.setToolOption({ brushSize: sz })}
+                        className={`flex-1 py-0.5 rounded-[2px] text-[10px] font-mono border cursor-pointer ${
+                          s.brushSize === sz
+                            ? 'bg-[#1473e6] border-[#1473e6] text-white'
+                            : 'bg-[#1e1e1e] border-[#3a3a3a] text-[#d4d4d4]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {s.activeTool !== 'pencil' && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span>Sertlik</span>
+                      <span className="font-mono">{s.brushHardness}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={s.brushHardness}
+                      onChange={(e) => s.setToolOption({ brushHardness: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px]">
+                    <span>Opaklık</span>
+                    <span className="font-mono">{s.brushOpacity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={5}
+                    max={100}
+                    value={s.brushOpacity}
+                    onChange={(e) => s.setToolOption({ brushOpacity: Number(e.target.value) })}
+                    className="w-full"
+                  />
+                </div>
+                <div className="border-t border-[#3a3a3a] pt-1.5 flex gap-1">
+                  <button
+                    onClick={() => {
+                      s.addRasterLayer();
+                      setCanvasMenu(null);
+                    }}
+                    className="flex-1 py-1 rounded-[2px] bg-[#1e1e1e] hover:bg-[#1473e6] text-[11px] cursor-pointer"
+                  >
+                    Yeni Katman
+                  </button>
+                  <button
+                    onClick={() => {
+                      s.setZoom(Math.min(0.9, 760 / Math.max(s.width, s.height)));
+                      s.setPan(0, 0);
+                      setCanvasMenu(null);
+                    }}
+                    className="flex-1 py-1 rounded-[2px] bg-[#1e1e1e] hover:bg-[#1473e6] text-[11px] cursor-pointer"
+                  >
+                    Ekrana Sığdır
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {canvasMenu.hitLayers.length > 0 && (
+                  <>
+                    <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9a9a9a]">
+                      İmleç Altındaki Katmanlar
+                    </div>
+                    {canvasMenu.hitLayers.slice(0, 5).map((hl) => (
+                      <button
+                        key={hl.id}
+                        onClick={() => {
+                          s.selectLayer(hl.id);
+                          setCanvasMenu(null);
+                        }}
+                        className="w-full px-3 py-1 text-left hover:bg-[#1473e6] hover:text-white flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="truncate">{hl.name}</span>
+                        {hl.id === s.activeLayerId && <span className="text-[10px]">✓</span>}
+                      </button>
+                    ))}
+                    <div className="my-1 border-t border-[#3a3a3a]" />
+                  </>
+                )}
+                <button
+                  onClick={() => {
+                    s.setActiveTool('move');
+                    s.setFreeTransformMode(!s.freeTransformMode);
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Serbest Dönüşüm</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+T</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.duplicateActiveLayer();
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Katmanı Çoğalt</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+J</span>
+                </button>
+                {activeLayer && activeLayer.kind !== 'raster' && (
+                  <button
+                    onClick={() => {
+                      s.rasterizeLayer(activeLayer.id);
+                      setCanvasMenu(null);
+                    }}
+                    className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white cursor-pointer"
+                  >
+                    Katmanı Rasterleştir
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    if (activeLayer) s.mergeDown(activeLayer.id);
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Aşağı Birleştir</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+E</span>
+                </button>
+                <div className="my-1 border-t border-[#3a3a3a]" />
+                <button
+                  onClick={() => {
+                    s.toggleGrid();
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>{s.showGrid ? 'Izgarayı Gizle' : 'Izgarayı Göster'}</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+'</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.setZoom(Math.min(0.9, 760 / Math.max(s.width, s.height)));
+                    s.setPan(0, 0);
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>Ekrana Sığdır</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+0</span>
+                </button>
+                <button
+                  onClick={() => {
+                    s.setZoom(1);
+                    s.setPan(0, 0);
+                    setCanvasMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#1473e6] hover:text-white flex justify-between cursor-pointer"
+                >
+                  <span>%100 Gerçek Boyut</span>
+                  <span className="font-mono text-[10px] opacity-65">Ctrl+1</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Inline Floating Text Input when Text tool clicked */}
         {textInputPos && (

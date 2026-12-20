@@ -349,6 +349,51 @@ export const Modals: React.FC = () => {
           </div>
         </div>
       )}
+
+      {s.shortcutsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => s.setShortcutsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#2c2c2c] border border-[#181818] rounded-[3px] shadow-2xl overflow-hidden text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-2.5 bg-[#242424] border-b border-[#181818] flex items-center justify-between font-semibold">
+              <span>Klavye Kısayolları (Photoshop / Photopea Standartları)</span>
+              <button onClick={() => s.setShortcutsModalOpen(false)} className="cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 max-h-[68vh] overflow-y-auto divide-y divide-[#363636]">
+              {[
+                ['V / M / L / W', 'Taşı / Seçim Çerçevesi / Kement / Sihirli Değnek'],
+                ['B / P / E / G', 'Fırça (Shift+B: Kalem) / Kalem / Silgi / Kova (Shift+G: Gradyan)'],
+                ['U / T / C / I', 'Vektör Şekil / Metin / Kırpma / Damlalık'],
+                ['H / Z / Space+Sürükle', 'El Aracı / Yakınlaştır / Geçici Kaydırma'],
+                ['X / D', 'Ön-Arka Plan Renklerini Değiştir / Siyah-Beyaz Sıfırla'],
+                ['[ / ]', 'Fırça Boyutunu Küçült / Büyüt'],
+                ['Alt+Backspace / Ctrl+Backspace', 'Ön Plan / Arka Plan Rengiyle Doldur'],
+                ['Ctrl+T / Enter / Esc', 'Serbest Dönüşüm / Uygula / İptal Et'],
+                ['Ctrl+D / Ctrl+A', 'Seçimi Kaldır / Tümünü Seç'],
+                ['Ctrl+] / Ctrl+[', 'Katmanı Üste / Alta Taşı (Shift: En Üst / En Alt)'],
+                ['Ctrl+J / Ctrl+E / Ctrl+C / Ctrl+V', 'Katmanı Çoğalt / Birleştir / Kopyala / Yapıştır'],
+                ['Oklar / Shift+Oklar', 'Taşıma Aracında 1px / 10px Hassas Kaydırma'],
+                ['1–9 / 0', 'Taşıma Aracında Katman Opaklığı (%10..%90 / %100)'],
+                ["Ctrl+' / Ctrl+0 / Ctrl+1", "Izgarayı Aç-Kapat / Ekrana Sığdır / %100 Boyut"],
+                ['Ctrl+Z / Ctrl+Shift+Z / Ctrl+S', 'Geri Al / Yinele / Projeyi Kaydet (.ved)'],
+              ].map(([k, d]) => (
+                <div key={k} className="py-1.5 flex items-center justify-between gap-4">
+                  <span className="text-[#d4d4d4]">{d}</span>
+                  <kbd className="px-2 py-0.5 rounded-[2px] bg-[#1e1e1e] border border-[#3a3a3a] font-mono text-[10px] text-white shrink-0">
+                    {k}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

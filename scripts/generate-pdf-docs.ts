@@ -381,21 +381,23 @@ app.whenReady().then(async () => {
     </thead>
     <tbody>
       <tr><td><kbd>V</kbd></td><td>Taşı / Hizala Aracı</td><td><kbd>Ctrl + T</kbd></td><td>Serbest Dönüşüm Aç / Kapat</td></tr>
-      <tr><td><kbd>M</kbd> / <kbd>L</kbd> / <kbd>W</kbd></td><td>Seçim Araçları (Kare / Kement / Değnek)</td><td><kbd>Ctrl + D</kbd> / <kbd>Ctrl + A</kbd></td><td>Seçimi Kaldır / Tümünü Seç</td></tr>
+      <tr><td><kbd>M</kbd> / <kbd>L</kbd> / <kbd>W</kbd></td><td>Seçim Araçları (<code>Shift+M</code>: Elips)</td><td><kbd>Ctrl + D</kbd> / <kbd>Ctrl + A</kbd></td><td>Seçimi Kaldır / Tümünü Seç</td></tr>
       <tr><td><kbd>B</kbd> / <kbd>P</kbd> / <kbd>E</kbd></td><td>Fırça / Kalem / Silgi</td><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Fırça Boyutunu Küçült / Büyüt</td></tr>
       <tr><td><kbd>U</kbd> / <kbd>T</kbd> / <kbd>I</kbd></td><td>Vektör Şekil / Metin / Damlalık</td><td><kbd>X</kbd> / <kbd>D</kbd></td><td>Renk Takas / Siyah-Beyaz Sıfırla</td></tr>
+      <tr><td><kbd>Alt + ⌫</kbd> / <kbd>Ctrl + ⌫</kbd></td><td>Ön Plan / Arka Planla Doldur</td><td><kbd>Oklar</kbd> / <kbd>Shift+Oklar</kbd></td><td>1px / 10px Hassas Kaydırma (V)</td></tr>
+      <tr><td><kbd>Ctrl + ]</kbd> / <kbd>Ctrl + [</kbd></td><td>Katmanı Üste / Alta Taşı (Shift: En Üst/Alt)</td><td><kbd>1</kbd>–<kbd>9</kbd> / <kbd>0</kbd></td><td>Katman Opaklığı %10..%100 (V)</td></tr>
       <tr><td><kbd>Ctrl + N</kbd></td><td>Yeni Belge Penceresi</td><td><kbd>Ctrl + Shift + N</kbd></td><td>Yeni Boş Raster Katman</td></tr>
       <tr><td><kbd>Ctrl + O</kbd> / <kbd>Ctrl + S</kbd></td><td>Görsel veya <code>.ved</code> Aç / Kaydet</td><td><kbd>Ctrl + J</kbd> / <kbd>Ctrl + E</kbd></td><td>Katmanı Çoğalt / Aşağı Birleştir</td></tr>
-      <tr><td><kbd>Ctrl + Z</kbd> / <kbd>Ctrl + Y</kbd></td><td>Geri Al / Yinele (50 Adım)</td><td><kbd>Ctrl + Shift + E</kbd></td><td>Dışa Aktar Penceresini Aç</td></tr>
-      <tr><td><kbd>Ctrl + 0</kbd> / <kbd>Ctrl + 1</kbd></td><td>Ekrana Sığdır / %100 Boyut</td><td><kbd>Space</kbd> + Sürükle</td><td>Tuvali Geçici El Aracıyla Kaydır</td></tr>
+      <tr><td><kbd>Ctrl + C</kbd> / <kbd>Ctrl + V</kbd></td><td>Katmanı Kopyala / Yapıştır</td><td><kbd>Ctrl + Z</kbd> / <kbd>Ctrl + Shift + Z</kbd></td><td>Geri Al / Yinele</td></tr>
+      <tr><td><kbd>Ctrl + 0</kbd> / <kbd>Ctrl + 1</kbd></td><td>Ekrana Sığdır / %100 Boyut</td><td><kbd>Ctrl + '</kbd> / <kbd>?</kbd></td><td>Izgara Aç-Kapat / Kısayol Listesi</td></tr>
     </tbody>
   </table>
 
-  <h3>Sık Sorulan Sorular ve İpuçları</h3>
+  <h3>Sağ Tık Bağlamsal Menüleri &amp; İpuçları</h3>
   <ul>
-    <li><strong>Filtre Menüsü Uyarısı:</strong> <em>Parlaklık/Kontrast, Bulanıklık, Pikselleştir</em> ve <em>Sepya</em> gibi piksel efektleri yalnızca raster (<code>Katman</code> / içe aktarılmış fotoğraf) katmanlarına uygulanır. Vektör şekil veya metni dönüştürmek isterseniz önce katmanları birleştirebilirsiniz (<code>Ctrl+E</code>).</li>
-    <li><strong>Histogramı Okuma:</strong> Sağ üstteki canlı <code>HISTOGRAM (LUMA)</code> grafiğinin sola yığılması koyu tonların, sağa yığılması ise parlak beyazların ağırlıkta olduğunu gösterir.</li>
-    <li><strong>Sürükle-Bırak Açma:</strong> Bilgisayarınızdaki herhangi bir <code>.png</code>, <code>.jpg</code> veya <code>.webp</code> dosyasını doğrudan tuvalin üzerine sürükleyip bırakarak yeni katman/belge olarak açabilirsiniz.</li>
+    <li><strong>Tuvalde Sağ Tık (Fırça Modu):</strong> <code>Fırça (B)</code>, <code>Kalem (P)</code> veya <code>Silgi (E)</code> aktifken tuvale sağ tıklamak Boyut, Sertlik ve Opaklık hızlı ayar penceresini açar.</li>
+    <li><strong>Tuvalde Sağ Tık (Seçim &amp; Taşıma Modu):</strong> Seçim varken <em>Ön/Arka Planla Doldur, Sil, Seçime Kırp</em>; seçim yokken imleç altındaki katmanları seçme, <em>Serbest Dönüşüm</em> ve <em>Rasterleştir</em> seçeneklerini getirir.</li>
+    <li><strong>Katmanlar Panelinde Sağ Tık:</strong> Katman satırına sağ tıklayarak <em>Çoğalt, Rasterleştir (Vektör/Metin → Piksel), Aşağı Birleştir, Sıralama, Görünürlük, Kilitle, Düzleştir</em> ve <em>Sil</em> komutlarına ulaşabilirsiniz.</li>
   </ul>
 
 </body>

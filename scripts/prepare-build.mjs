@@ -5,6 +5,11 @@ import zlib from 'zlib';
 const resDir = path.resolve('build-resources');
 fs.mkdirSync(resDir, { recursive: true });
 
+if (['icon.png', 'icon.ico', 'icon.icns'].every((f) => fs.existsSync(path.join(resDir, f)))) {
+  console.log('Using existing custom icons in build-resources/');
+  process.exit(0);
+}
+
 const CRC_TABLE = new Uint32Array(256);
 for (let n = 0; n < 256; n++) {
   let c = n;
